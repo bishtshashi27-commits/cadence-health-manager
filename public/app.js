@@ -86,7 +86,7 @@ function landing() {
           <h1>Sitting all day? Plan your breaks <em>before work takes over.</em></h1>
           <p>Cadence builds a daily plan around your work hours, with time to move, rest and switch off.</p>
           <div class="hero-actions"><button class="button primary" data-go="${state?.profile.onboarded?'dashboard':'onboarding'}">${state?.profile.onboarded?'Open my plan':'Make my daily plan'} ${icon('arrow',19)}</button></div>
-          <div class="hero-note">${icon('shield',17)} Saved on the computer running Cadence. Details go to OpenAI only if you turn AI sharing on.</div>
+          <div class="hero-note">${icon('shield',17)} ${state?.hostedDemo?'Demo entries are saved to the hosted database. Details go to OpenAI only if you turn AI sharing on.':'Saved on the computer running Cadence. Details go to OpenAI only if you turn AI sharing on.'}</div>
         </div>
         <div class="hero-art" aria-label="Illustrative dashboard preview">
           <div class="art-grid"></div><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
@@ -477,6 +477,7 @@ function settings() {
 }
 function render() {
   if (!state) return;
+  document.querySelector('#hosted-notice').hidden=!state.hostedDemo;
   if (route==='welcome') app.innerHTML=landing();
   else if(route==='onboarding') app.innerHTML=onboarding();
   else {
@@ -737,6 +738,6 @@ async function init() {
       if(document.hidden && practiceSession?.running) {pausePractice();render();}
     });
   }
-  catch(e) {app.innerHTML=`<div class="loading-screen"><h2>Unable to load workspace</h2><p>Check that the local server is running.</p><button class="button primary" id="retry">Try again</button></div>`;document.querySelector('#retry').onclick=init;}
+  catch(e) {app.innerHTML=`<div class="loading-screen"><h2>Unable to load workspace</h2><p>${esc(e.message || 'Please try again.')}</p><button class="button primary" id="retry">Try again</button></div>`;document.querySelector('#retry').onclick=init;}
 }
 init();

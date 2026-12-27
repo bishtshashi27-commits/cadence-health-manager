@@ -1,0 +1,9 @@
+{
+  "framework": null,
+  "buildCommand": null,
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/api/:group/:action", "destination": "/api/index?group=:group&action=:action" },
+    { "source": "/api/:route", "destination": "/api/index?route=:route" }
+  ]
+}

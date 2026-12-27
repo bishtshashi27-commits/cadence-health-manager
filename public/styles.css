@@ -594,3 +594,13 @@ input[type=checkbox] {accent-color:var(--accent-strong);width:18px;height:18px;m
   .landing-nav .brand-name {max-width:175px}
   .hero-art .floating-label {display:none}
 }
+.hosted-notice {
+  padding: .65rem 1rem;
+  background: #302341;
+  color: #f5eaff;
+  text-align: center;
+  font-size: .875rem;
+  line-height: 1.45;
+  border-bottom: 1px solid #624477;
+}
+.hosted-notice[hidden] { display: none; }

@@ -10,7 +10,19 @@ Install Node.js 22.13 or newer. Node 24 was used during development.
 2. Run `node server.mjs` (or `npm start` if npm is installed).
 3. Open [http://localhost:3000](http://localhost:3000).
 
-There are no packages to install. The app uses Node’s built-in SQLite support. Data is saved in `data/health.sqlite` and linked to the browser that created the workspace.
+Local development uses Node’s built-in SQLite support. Data is saved in `data/health.sqlite` and linked to the browser that created the workspace. Run `npm install` if you want to use the optional Neon Postgres storage adapter locally.
+
+## Deploy a demo to Vercel
+
+1. Push this project to GitHub with `package.json`, `vercel.json`, `api/`, `public/` and the `.mjs` files at the repository root. Do not upload `.env`, `data/`, or a ZIP in place of the project files.
+2. In Vercel, choose **Add New → Project**, import the GitHub repository and keep the framework preset as **Other** and the root directory as the repository root.
+3. Create a Neon Postgres database through Neon or the Vercel Marketplace. Copy its connection string into the Vercel project environment variable `DATABASE_URL`. Cadence creates its tables on first use.
+4. For optional live AI, add `OPENAI_API_KEY` and, if desired, `OPENAI_MODEL` in Vercel environment variables. Live AI also requires the user to enable AI sharing in Profile & settings. API usage may incur charges.
+5. Deploy. If you added variables after deploying, redeploy so the new values take effect. Open the Vercel URL and try onboarding, generating a plan and refreshing the page.
+
+The hosted version is a **demo for fictional information only**. Workspaces are linked to a browser cookie and have no account recovery. Do not collect real health data until identity, privacy, retention and operational requirements are addressed. Windows desktop reminders do not run on Vercel. In-app reminders work while the app is open. Google Calendar import remains a manual snapshot.
+
+Vercel functions do not provide persistent local SQLite storage. The hosted app therefore requires `DATABASE_URL`; without it the app shows a setup message instead of silently losing data. See the [Vercel Node.js function guide](https://vercel.com/docs/functions/runtimes/node-js) and [Neon serverless driver guide](https://neon.com/docs/serverless/serverless-driver).
 
 ## Optional live AI
 
