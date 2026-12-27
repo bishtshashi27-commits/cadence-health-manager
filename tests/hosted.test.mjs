@@ -11,7 +11,7 @@ test('Postgres adapter translates application statements', async () => {
   const statements=[];
   const query=(statement,args)=>{statements.push({statement,args});return Promise.resolve([]);};
   query.transaction=async queries=>Promise.all(queries);
-  const db=await createDatabase({connectionString:'test',neonFactory:()=>({query,transaction:query.transaction})});
+  const db=await createDatabase({connectionString:'postgresql://example.invalid/test',neonFactory:()=>({query,transaction:query.transaction})});
   await db.rows('SELECT data FROM profiles WHERE id=?','example');
   assert.ok(statements.some(x=>x.statement.includes('seq BIGSERIAL')));
   assert.deepEqual(statements.at(-1),{statement:'SELECT data FROM profiles WHERE id=$1',args:['example']});
@@ -54,4 +54,13 @@ test('shared handler supports the planner workflow and Vercel rewrites', async (
   assert.equal(state.messages.length,2);
   assert.equal(state.week.observation.source,'demo');
   assert.equal((await call('/api/delete?date='+date,{})).status,200);
+});
+
+test('hosted storage reports fixed diagnostic categories', async () => {
+  await assert.rejects(createDatabase({hosted:true}), e=>e.category==='missing_database_url');
+  await assert.rejects(createDatabase({connectionString:'https://example.invalid'}), e=>e.category==='invalid_connection_format');
+  await assert.rejects(createDatabase({connectionString:'postgresql://example.invalid/test',neonFactory:()=>{throw Error('private detail');}}),
+    e=>e.category==='connection_initialization' && !e.message.includes('private detail'));
+  await assert.rejects(createDatabase({connectionString:'postgresql://example.invalid/test',neonFactory:()=>({query:()=>[],transaction:async()=>{throw Error('private detail');}})}),
+    e=>e.category==='schema_initialization' && !e.message.includes('private detail'));
 });

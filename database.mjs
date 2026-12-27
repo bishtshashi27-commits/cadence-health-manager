@@ -15,6 +15,12 @@ const columns={
   insights:['user_id','week','data'],practice_sessions:['id','user_id','date','data'],
   calendar_imports:['user_id','data'],desktop_reminder_log:['user_id','slot']
 };
+export class StorageError extends Error {
+  constructor(category, message="Unable to access Cadence storage. Check the database connection.") {
+    super(message);
+    this.category=category;
+  }
+}
 const conflicts={checkins:'user_id,date',plans:'user_id,date',insights:'user_id,week',calendar_imports:'user_id'};
 // The application uses the same parameterized statements with either database.
 export function postgresStatement(statement) {
@@ -34,14 +40,23 @@ export function postgresStatement(statement) {
 }
 export async function createDatabase({databasePath,connectionString,hosted=false,neonFactory}={}) {
   if(connectionString) {
-    const neon=neonFactory || (await import('@neondatabase/serverless')).neon;
-    const sql=neon(connectionString);
+    try {
+      const url=new URL(connectionString);
+      if(!['postgres:','postgresql:'].includes(url.protocol) || !url.hostname || !url.pathname.slice(1)) throw Error();
+    } catch {throw new StorageError('invalid_connection_format');}
+    let neon;
+    try {neon=neonFactory || (await import('@neondatabase/serverless')).neon;}
+    catch {throw new StorageError('driver_unavailable');}
+    let sql;
+    try {sql=neon(connectionString);}
+    catch {throw new StorageError('connection_initialization');}
     const definitions=schema.map(s=>/CREATE TABLE IF NOT EXISTS (reminders|conversations|practice_sessions) /.test(s)
       ?s.slice(0,-1)+', seq BIGSERIAL UNIQUE)':s);
-    await sql.transaction(definitions.map(s=>sql.query(s,[])));
+    try {await sql.transaction(definitions.map(s=>sql.query(s,[])));}
+    catch {throw new StorageError('schema_initialization');}
     return {rows:(statement,...args)=>sql.query(postgresStatement(statement),args),kind:'postgres'};
   }
-  if(hosted) throw Error('Cadence needs a hosted database. Add DATABASE_URL in your hosting project.');
+  if(hosted) throw new StorageError('missing_database_url','Cadence needs a hosted database. Add DATABASE_URL in your hosting project.');
   const {DatabaseSync}=await import('node:sqlite');
   const {mkdirSync}=await import('node:fs');
   const path=await import('node:path');

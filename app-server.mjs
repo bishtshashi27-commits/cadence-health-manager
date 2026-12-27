@@ -7,7 +7,7 @@ import { deviceStatuses } from './integrations.mjs';
 import { practices, practiceSeconds } from './public/practices.js';
 import { createAIService } from './ai-service.mjs';
 import { desktopAvailable, reminderSlot, showDesktopReminder } from './desktop-reminders.mjs';
-import { createDatabase } from './database.mjs';
+import { createDatabase, StorageError } from './database.mjs';
 const root=path.dirname(fileURLToPath(import.meta.url));
 if(existsSync(path.join(root,'.env'))) process.loadEnvFile(path.join(root,'.env'));
 const hosted=!!process.env.VERCEL;
@@ -21,7 +21,11 @@ async function store() {
 }
 async function rows(sql,...args) {
   try {return await (await store()).rows(sql,...args);}
-  catch(e) {if(e.message?.startsWith('Cadence needs a hosted database')) throw e;throw Error('Unable to access Cadence storage. Check the database connection.');}
+  catch(e) {
+    const failure=e instanceof StorageError ? e : new StorageError('query_failed');
+    console.error('Cadence storage failure: '+failure.category);
+    throw failure;
+  }
 }
 const all=async(sql,...args)=>(await rows(sql,...args)).map(parse);
 const one=async(sql,...args)=>parse((await rows(sql,...args))[0]);
