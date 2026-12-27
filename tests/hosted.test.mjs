@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
-import { createDatabase, postgresStatement } from '../database.mjs';
+import { createDatabase, postgresStatement, normalizeConnectionString } from '../database.mjs';
 
 test('Postgres adapter translates application statements', async () => {
   assert.equal(postgresStatement('INSERT OR REPLACE INTO checkins VALUES (?,?,?)'),
@@ -58,9 +58,19 @@ test('shared handler supports the planner workflow and Vercel rewrites', async (
 
 test('hosted storage reports fixed diagnostic categories', async () => {
   await assert.rejects(createDatabase({hosted:true}), e=>e.category==='missing_database_url');
-  await assert.rejects(createDatabase({connectionString:'https://example.invalid'}), e=>e.category==='invalid_connection_format');
+  await assert.rejects(createDatabase({connectionString:'not a connection'}), e=>e.category==='invalid_connection_format');
   await assert.rejects(createDatabase({connectionString:'postgresql://example.invalid/test',neonFactory:()=>{throw Error('private detail');}}),
     e=>e.category==='connection_initialization' && !e.message.includes('private detail'));
   await assert.rejects(createDatabase({connectionString:'postgresql://example.invalid/test',neonFactory:()=>({query:()=>[],transaction:async()=>{throw Error('private detail');}})}),
     e=>e.category==='schema_initialization' && !e.message.includes('private detail'));
+});
+test('accepts copied environment assignments and identifies website links', async () => {
+  const uri='postgresql://example.invalid/test';
+  assert.equal(normalizeConnectionString('  DATABASE_URL="'+uri+'"  '),uri);
+  assert.equal(normalizeConnectionString("'"+uri+"'"),uri);
+  await assert.rejects(createDatabase({connectionString:'https://console.neon.tech/app'}),e=>e.category==='website_url_entered');
+});
+
+test('reports masked database strings without exposing them', async () => {
+  await assert.rejects(createDatabase({connectionString:'postgresql://user:********@example.invalid/db'}),e=>e.category==='masked_connection_string');
 });

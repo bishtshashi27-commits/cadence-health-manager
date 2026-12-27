@@ -38,12 +38,22 @@ export function postgresStatement(statement) {
   let index=0;
   return sql.replace(/\?/g,()=>'$'+(++index));
 }
+export function normalizeConnectionString(value) {
+  let result=String(value).trim().replace(/^(?:export\s+)?DATABASE_URL\s*=\s*/i,'').trim();
+  if(result.length>=2 && ((result[0]==='"' && result.at(-1)==='"') || (result[0]==="'" && result.at(-1)==="'"))) result=result.slice(1,-1).trim();
+  return result;
+}
 export async function createDatabase({databasePath,connectionString,hosted=false,neonFactory}={}) {
   if(connectionString) {
+    connectionString=normalizeConnectionString(connectionString);
+    if(/^https?:\/\//i.test(connectionString)) throw new StorageError('website_url_entered');
+    let returnMask=false;
     try {
       const url=new URL(connectionString);
       if(!['postgres:','postgresql:'].includes(url.protocol) || !url.hostname || !url.pathname.slice(1)) throw Error();
+      if(/^([*•]+)$/.test(decodeURIComponent(url.password))) returnMask=true;
     } catch {throw new StorageError('invalid_connection_format');}
+    if(returnMask) throw new StorageError('masked_connection_string');
     let neon;
     try {neon=neonFactory || (await import('@neondatabase/serverless')).neon;}
     catch {throw new StorageError('driver_unavailable');}
